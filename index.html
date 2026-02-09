@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dev Cloud - Developer Console</title>
+<link rel="icon" href="https://i.ibb.co/3D03txv/Picsart-26-01-12-10-41-11-107.png" type="image/png">
+<!-- Icons -->
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+:root {
+--primary: #FF9800; /* Orange for Developers */
+--secondary: #FFB74D;
+--bg: #f4f6f9;
+--sidebar-bg: #1e272e;
+--text-dark: #2d3436;
+--text-light: #636e72;
+--text-sidebar: #d2dae2;
+--danger: #d63031;
+--card-shadow: 0 4px 20px rgba(0,0,0,0.05);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', 'Segoe UI', sans-serif; }
+body { background: var(--bg); color: var(--text-dark); height: 100vh; display: flex; overflow: hidden; }
+
+/* Sidebar */
+.sidebar { width: 260px; background: var(--sidebar-bg); display: flex; flex-direction: column; padding: 25px; box-shadow: 2px 0 10px rgba(0,0,0,0.05); z-index: 10; color: var(--text-sidebar); }
+.brand { font-size: 20px; font-weight: 800; color: #fff; margin-bottom: 40px; display: flex; align-items: center; gap: 12px; }
+.brand img { width: 40px; height: 40px; border-radius: 10px; object-fit: cover; }
+.badge-dev { background: var(--primary); color: white; padding: 2px 8px; border-radius: 4px; font-size: 10px; vertical-align: middle; }
+
+.menu-item { padding: 14px 18px; margin: 6px 0; border-radius: 8px; cursor: pointer; color: #808e9b; transition: 0.3s; display: flex; align-items: center; gap: 12px; font-weight: 500; }
+.menu-item:hover { background: rgba(255,255,255,0.1); color: #fff; transform: translateX(5px); }
+.menu-item.active { background: var(--primary); color: white; box-shadow: 0 5px 15px rgba(255, 152, 0, 0.3); }
+
+/* Main Content */
+.main-content { flex: 1; padding: 30px; overflow-y: auto; background: var(--bg); }
+.section-header { margin-bottom: 25px; display: flex; justify-content: space-between; align-items: center; }
+h1 { font-size: 28px; font-weight: 700; color: var(--text-dark); }
+.hidden { display: none !important; }
+
+/* Stats & Cards */
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 25px; margin-bottom: 30px; }
+.stat-card { background: white; padding: 25px; border-radius: 16px; box-shadow: var(--card-shadow); display: flex; justify-content: space-between; align-items: center; border-bottom: 4px solid transparent; transition: 0.3s; }
+.stat-card:hover { transform: translateY(-5px); border-bottom-color: var(--primary); }
+.stat-info h3 { font-size: 32px; font-weight: 800; margin-top: 5px; }
+.chart-container { background: white; padding: 25px; border-radius: 16px; box-shadow: var(--card-shadow); margin-bottom: 30px; height: 350px; }
+
+/* Forms */
+.form-card { background: white; padding: 30px; border-radius: 16px; box-shadow: var(--card-shadow); max-width: 900px; margin: 0 auto; }
+.row { display: flex; gap: 20px; }
+.col { flex: 1; }
+label { display: block; margin-bottom: 8px; font-size: 13px; font-weight: 600; color: var(--text-light); }
+input, select, textarea { width: 100%; padding: 14px; border: 1px solid #e0e0e0; border-radius: 10px; outline: none; margin-bottom: 20px; background: #fafafa; }
+input:focus, textarea:focus { border-color: var(--primary); background: white; }
+
+/* Buttons */
+button { padding: 14px; border: none; border-radius: 10px; cursor: pointer; font-weight: 600; font-size: 14px; transition: 0.3s; }
+.btn-primary { background: var(--primary); color: white; width: 100%; }
+.btn-primary:hover { opacity: 0.9; }
+.btn-secondary { background: #e0e0e0; color: #333; width: 100%; }
+.btn-secondary:hover { background: #d1d1d1; }
+.btn-sm { padding: 8px 12px; font-size: 12px; width: auto; margin-right: 5px; }
+.btn-danger { background: #ffebee; color: var(--danger); }
+.btn-google { background: #fff; border: 1px solid #ddd; color: #333; display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 15px; width: 100%; }
+.btn-google:hover { background: #f8f9fa; }
+
+/* Tables */
+.table-container { background: white; border-radius: 16px; box-shadow: var(--card-shadow); overflow: hidden; }
+table { width: 100%; border-collapse: collapse; }
+th { background: #f8f9fa; padding: 15px 20px; text-align: left; font-size: 13px; color: var(--text-light); font-weight: 600; }
+td { padding: 15px 20px; border-bottom: 1px solid #f0f0f0; vertical-align: middle; }
+td img { width: 45px; height: 45px; border-radius: 10px; object-fit: cover; border: 1px solid #eee; }
+
+/* Stars */
+.star-gold { color: #f1c40f; }
+.star-gray { color: #dcdde1; }
+
+/* Modal & Toast */
+#edit-modal { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 1000; display: none; align-items: center; justify-content: center; backdrop-filter: blur(5px); }
+.modal-content { background: white; padding: 30px; border-radius: 16px; width: 600px; max-width: 90%; max-height: 90vh; overflow-y: auto; }
+#toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 2000; }
+.toast { background: white; padding: 15px 25px; border-radius: 10px; box-shadow: 0 5px 20px rgba(0,0,0,0.2); margin-top: 10px; display: flex; align-items: center; gap: 10px; border-left: 5px solid var(--primary); }
+.loader { width: 18px; height: 18px; border: 2px solid white; border-bottom-color: transparent; border-radius: 50%; display: none; animation: rot 1s linear infinite; }
+@keyframes rot { 100% { transform: rotate(360deg); } }
+
+/* AUTH SCREENS */
+#auth-screen { position: fixed; inset: 0; background: #fff; z-index: 9999; display: flex; align-items: center; justify-content: center; flex-direction: column; overflow-y: auto; }
+.auth-box { text-align:center; width: 380px; padding: 20px; }
+.auth-tabs { display: flex; margin-bottom: 25px; border-bottom: 2px solid #eee; }
+.auth-tab { flex: 1; padding: 10px; cursor: pointer; font-weight: 600; color: #aaa; transition: 0.3s; }
+.auth-tab.active { color: var(--primary); border-bottom: 2px solid var(--primary); margin-bottom: -2px; }
+
+.user-pill { background: #f1f2f6; padding: 5px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; color: #2f3542; display: flex; align-items: center; gap: 5px; }
+
+/* Category specific styles */
+.cat-badge { background: #e3f2fd; color: #2196f3; padding: 5px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+.pub-badge { background: #e8f5e9; color: #2ecc71; padding: 5px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+
+/* SUCCESS POPUP (24-48 HOURS) */
+#success-popup {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 3000;
+    display: none; align-items: center; justify-content: center; backdrop-filter: blur(5px);
+}
+.popup-box {
+    background: white; padding: 40px; border-radius: 20px; text-align: center;
+    width: 400px; max-width: 90%; box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+    animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+@keyframes popIn { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.popup-icon {
+    width: 80px; height: 80px; background: #e3f2fd; color: #2196f3;
+    border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-size: 40px; margin: 0 auto 20px;
+}
+
+/* DONATION MODAL */
+#donation-modal {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 2500;
+    display: none; align-items: center; justify-content: center; backdrop-filter: blur(5px);
+}
+.donation-box {
+    background: white; padding: 30px; border-radius: 20px; text-align: center;
+    width: 350px; max-width: 90%; box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+    position: relative;
+}
+.qr-container {
+    background: #f8f9fa; border: 2px dashed #e0e0e0; border-radius: 12px;
+    padding: 15px; margin: 20px 0; min-height: 200px; display: flex; align-items: center; justify-content: center;
+}
+.qr-img { width: 100%; height: auto; max-height: 250px; object-fit: contain; }
+.btn-group-row { display: flex; gap: 10px; margin-top: 15px; }
+</style>
+</head>
+<body>
+<!-- Auth -->
+<div id="auth-screen">
+    <div class="auth-box">
+        <img src="https://i.ibb.co/3D03txv/Picsart-26-01-12-10-41-11-107.png" style="width:70px; height:70px; border-radius:15px; margin-bottom:15px; box-shadow:0 5px 15px rgba(0,0,0,0.1);">
+        <h2 style="color:var(--text-dark); margin-bottom:20px">Developer Console</h2>
+
+        <!-- Initial Auth Views -->
+        <div id="auth-main-container">
+            <div class="auth-tabs">
+                <div class="auth-tab active" onclick="switchAuth('login')">Login</div>
+                <div class="auth-tab" onclick="switchAuth('signup')">Sign Up</div>
+            </div>
+
+            <!-- Login Form -->
+            <div id="form-login">
+                <button class="btn-google" onclick="handleGoogleAuth()">
+                    <img src="https://img.icons8.com/color/48/000000/google-logo.png" style="width:20px;height:20px;"> 
+                    Continue with Google
+                </button>
+                <div style="display:flex; align-items:center; margin: 20px 0; color:#ccc;">
+                    <div style="flex:1; height:1px; background:#eee;"></div>
+                    <span style="padding:0 10px; font-size:12px;">OR</span>
+                    <div style="flex:1; height:1px; background:#eee;"></div>
+                </div>
+                <input type="email" id="login-email" placeholder="Email Address">
+                <input type="password" id="login-pass" placeholder="Password">
+                <button class="btn-primary" onclick="handleLogin()">Login to Console</button>
+            </div>
+
+            <!-- Signup Form -->
+            <div id="form-signup" class="hidden">
+                <div class="row">
+                    <div class="col"><input type="text" id="reg-fname" placeholder="First Name"></div>
+                    <div class="col"><input type="text" id="reg-lname" placeholder="Last Name"></div>
+                </div>
+                <input type="email" id="reg-email" placeholder="Email Address">
+                <input type="password" id="reg-pass" placeholder="Create Password">
+                <button class="btn-primary" onclick="handleSignup()">Create Developer Account</button>
+            </div>
+        </div>
+
+        <!-- Google Completion Form (Only for new Google users) -->
+        <div id="google-completion-container" class="hidden" style="text-align:left;">
+            <h3 style="margin-bottom:10px;">One last step!</h3>
+            <p style="color:#666; font-size:14px; margin-bottom:20px;">Please confirm your name for your Developer Profile.</p>
+            <label>First Name</label>
+            <input type="text" id="google-fname">
+            <label>Last Name</label>
+            <input type="text" id="google-lname">
+            <button class="btn-primary" onclick="completeGoogleProfile()">Complete Setup</button>
+        </div>
+
+    </div>
+</div>
+
+<!-- Sidebar -->
+<div class="sidebar hidden" id="sidebar">
+<div class="brand">
+<img src="https://i.ibb.co/3D03txv/Picsart-26-01-12-10-41-11-107.png">
+<div>Dev Cloud <br><span class="badge-dev">DEV</span></div>
+</div>
+<div class="menu-item active" onclick="nav('dashboard')"><i class="fas fa-chart-line"></i> Dashboard</div>
+<div class="menu-item" onclick="nav('projects')"><i class="fas fa-cube"></i> My Projects</div>
+<div class="menu-item" onclick="nav('publishers')"><i class="fas fa-building"></i> Publishers</div>
+<div class="menu-item" onclick="nav('add')"><i class="fas fa-upload"></i> Publish New</div>
+<div class="menu-item" onclick="nav('categories')"><i class="fas fa-tags"></i> Categories</div>
+<div class="menu-item" onclick="nav('reviews')"><i class="fas fa-star"></i> Reviews</div>
+<div style="flex:1"></div>
+<div class="menu-item" onclick="handleLogout()" style="color:#ff6b6b"><i class="fas fa-sign-out-alt"></i> Logout</div>
+</div>
+
+<!-- Main Content -->
+<div class="main-content hidden" id="main-content">
+<!-- Top Bar -->
+<div class="section-header">
+<h1 id="page-title">Dashboard</h1>
+<div class="user-pill"><i class="fas fa-user-circle"></i> <span id="current-dev-name">Developer</span></div>
+</div>
+
+<!-- Dashboard -->
+<div id="view-dashboard">
+<div class="stats-grid">
+<div class="stat-card">
+<div><span>My Apps</span><h3 id="stat-apps">0</h3></div>
+<i class="fab fa-android" style="font-size:30px; color:var(--primary)"></i>
+</div>
+<div class="stat-card">
+<div><span>My Games</span><h3 id="stat-games">0</h3></div>
+<i class="fas fa-gamepad" style="font-size:30px; color:#3498db"></i>
+</div>
+<div class="stat-card">
+<div><span>Total Downloads</span><h3 id="stat-downloads">0</h3></div>
+<i class="fas fa-cloud-download-alt" style="font-size:30px; color:#2ecc71"></i>
+</div>
+</div>
+<div class="chart-container"><canvas id="devChart"></canvas></div>
+</div>
+
+<!-- My Projects -->
+<div id="view-projects" class="hidden">
+<div class="table-container">
+<div style="padding:20px; display:flex; justify-content:space-between;">
+<input type="text" id="search-input" placeholder="Search your projects..." onkeyup="filterTable()" style="margin:0; max-width:300px;">
+<button class="btn-sm btn-primary" onclick="nav('add')">+ New</button>
+</div>
+<table id="project-table">
+<thead><tr><th>Icon</th><th>Name</th><th>Stats</th><th>Status</th><th>Actions</th></tr></thead>
+<tbody></tbody>
+</table>
+</div>
+</div>
+
+<!-- NEW: Publishers View -->
+<div id="view-publishers" class="hidden">
+    <div class="row">
+        <div class="col" style="flex: 0 0 350px;">
+            <div class="form-card">
+                <h3 style="margin-bottom:15px">Create Publisher Profile</h3>
+                <p style="font-size:12px; color:#666; margin-bottom:15px;">Create a publisher name (e.g. "Rockstar Games", "Supercell") to use when uploading apps.</p>
+                <label>Publisher Name</label>
+                <input type="text" id="new-pub-name" placeholder="e.g. My Awesome Studio">
+                <button class="btn-primary" onclick="createPublisher()">Create Publisher</button>
+            </div>
+        </div>
+        <div class="col">
+            <div class="table-container">
+                <h3 style="padding:20px; border-bottom:1px solid #eee;">My Publishers</h3>
+                <table id="pub-table">
+                    <thead><tr><th>Name</th><th>Action</th></tr></thead>
+                    <tbody><tr><td colspan="2">Loading...</td></tr></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Categories -->
+<div id="view-categories" class="hidden">
+    <div class="row">
+        <div class="col" style="flex: 0 0 350px;">
+            <div class="form-card">
+                <h3 style="margin-bottom:15px">Add New Category</h3>
+                <label>Category Name</label>
+                <input type="text" id="new-cat-name" placeholder="e.g. Action, Tools, Music">
+                <button class="btn-primary" onclick="createNewCategory()">Create Category</button>
+            </div>
+        </div>
+        <div class="col">
+            <div class="table-container">
+                <h3 style="padding:20px; border-bottom:1px solid #eee;">Existing Categories</h3>
+                <table id="cat-table">
+                    <thead><tr><th>Name</th><th>Created</th><th>Action</th></tr></thead>
+                    <tbody><tr><td colspan="3">Loading...</td></tr></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Item (Updated with Video Link) -->
+<div id="view-add" class="hidden">
+<div class="form-card">
+<h2 style="margin-bottom:20px;">Upload Content</h2>
+<!-- Row 1 -->
+<div class="row">
+<div class="col"><label>Choose Type</label><select id="inp-type"><option value="apps">Application</option><option value="games">Game</option></select></div>
+<div class="col"><label>Category</label><select id="inp-cat"><option>Loading...</option></select></div>
+</div>
+<!-- Row 2 -->
+<div class="row">
+<div class="col"><label>App Name</label><input type="text" id="inp-name" placeholder="e.g. My Awesome App"></div>
+<div class="col">
+    <label>Publisher Name</label>
+    <select id="inp-dev">
+        <option value="">-- Select Publisher --</option>
+    </select>
+    <div style="text-align:right; margin-top:-15px; margin-bottom:15px;">
+        <small><a href="#" onclick="nav('publishers')" style="color:var(--primary); text-decoration:none;">+ Create New</a></small>
+    </div>
+</div>
+</div>
+<!-- Row 3 -->
+<div class="row">
+<div class="col"><label>Version</label><input type="text" id="inp-ver" placeholder="v1.0.0"></div>
+<div class="col"><label>Size</label><input type="text" id="inp-size" placeholder="15 MB"></div>
+<div class="col"><label>Platform</label><select id="inp-plat"><option value="Android">Android</option><option value="iOS">iOS</option></select></div>
+</div>
+<!-- Row 4 -->
+<div class="row">
+<div class="col"><label>Price</label><select id="inp-price"><option value="Free">Free</option><option value="Paid">Paid</option></select></div>
+<div class="col"><label>Requirements</label><input type="text" id="inp-req" placeholder="Android 5.0+"></div>
+</div>
+<!-- Visuals -->
+<div class="row">
+<div class="col"><label>Icon (512x512)</label><input type="file" id="file-icon" accept="image/*"></div>
+<div class="col"><label>Banner (1024x500)</label><input type="file" id="file-banner" accept="image/*"></div>
+</div>
+<label>Screenshots</label><input type="file" id="file-screens" accept="image/*" multiple>
+
+<!-- Links (UPDATED WITH VIDEO) -->
+<label>Download Link (Direct URL)</label><input type="url" id="inp-link" placeholder="https://mediafire.com/...">
+<label>Video Trailer Link (YouTube/MP4)</label><input type="url" id="inp-video" placeholder="https://www.youtube.com/watch?v=...">
+
+<label>MOD Features (Optional)</label><textarea id="inp-mod" rows="2" placeholder="Leave empty if original"></textarea>
+<label>Description</label><textarea id="inp-desc" rows="4" placeholder="Describe your app..."></textarea>
+<button class="btn-primary" onclick="initiateUploadCheck()"><span class="loader" id="upload-loader"></span> Publish App</button>
+</div>
+</div>
+
+<!-- Reviews -->
+<div id="view-reviews" class="hidden">
+    <div class="table-container">
+        <!-- SELECTOR -->
+        <div style="padding:20px; border-bottom:1px solid #eee; background:#fafafa; display:flex; align-items:center; gap:15px;">
+            <label style="margin:0; font-weight:700;">Select Project:</label>
+            <select id="review-app-select" onchange="loadAppReviews(this.value)" style="width: auto; min-width:250px; margin:0; padding:10px;">
+                <option value="">-- Choose App/Game --</option>
+            </select>
+            <span style="font-size:12px; color:#888;">Select an app to load its reviews</span>
+        </div>
+
+        <!-- TABLE -->
+        <table id="reviews-table">
+            <thead>
+                <tr>
+                    <th style="width:20%">User</th>
+                    <th style="width:15%">Rating</th>
+                    <th>Comment</th>
+                    <th style="width:15%">Date</th>
+                </tr>
+            </thead>
+            <tbody id="reviews-body">
+                <tr><td colspan="4" style="text-align:center; padding:30px; color:#888;">Please select an app from the dropdown above.</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+</div>
+
+<!-- Edit Modal (Updated with Video Link) -->
+<div id="edit-modal">
+<div class="modal-content">
+<h2>Edit Project</h2><br>
+<input type="hidden" id="edit-id"><input type="hidden" id="edit-col">
+<label>Name</label><input type="text" id="edit-name">
+<div class="row">
+<div class="col"><label>Version</label><input type="text" id="edit-ver"></div>
+<div class="col"><label>Download URL</label><input type="text" id="edit-link"></div>
+</div>
+
+<!-- NEW VIDEO FIELD IN EDIT -->
+<label>Video Trailer Link</label><input type="text" id="edit-video" placeholder="https://...">
+
+<label>MOD Info</label><textarea id="edit-mod" rows="2"></textarea>
+<label>Description</label><textarea id="edit-desc" rows="3"></textarea>
+<div style="display:flex; gap:10px; margin-top:10px;">
+<button class="btn-primary" onclick="saveEdit()">Update Project</button>
+<button class="btn-danger" style="background:#eee; color:#333" onclick="closeModal()">Cancel</button>
+</div>
+</div>
+</div>
+
+<!-- NEW: DONATION MODAL -->
+<div id="donation-modal">
+    <div class="donation-box">
+        <h2 style="color:var(--text-dark)">Support the Platform</h2>
+        <p style="color:var(--text-light); margin-top:5px; font-size:14px;">Scan to Donate (Admin Fee)</p>
+        
+        <div class="qr-container">
+            <!-- QR IMAGE HARDCODED HERE -->
+            <img id="admin-qr-img" class="qr-img" src="https://i.ibb.co/B27tg07K/Whats-App-Image-2026-01-16-at-13-09-15.jpg" alt="Donation QR">
+        </div>
+        
+        <div class="btn-group-row">
+            <button class="btn-primary" onclick="proceedToPublish()">Done / Paid</button>
+            <button class="btn-secondary" onclick="proceedToPublish()">Skip</button>
+        </div>
+        
+        <button style="margin-top:15px; background:transparent; border:none; color:#888; width:100%; cursor:pointer; font-size:13px;" onclick="closeDonationModal()">Cancel Upload</button>
+    </div>
+</div>
+
+<!-- SUCCESS POPUP HTML -->
+<div id="success-popup">
+    <div class="popup-box">
+        <div class="popup-icon"><i class="fas fa-check"></i></div>
+        <h2 style="margin-bottom:10px; color:var(--text-dark);">Submission Received</h2>
+        <p style="color:#666; font-size:15px; line-height:1.6; margin-bottom:25px;">
+            Your app has been uploaded successfully.<br>
+            <strong>It is now under review.</strong><br>
+            Please wait <b>24-48 hours</b> for approval before it appears in the User Panel.
+        </p>
+        <button class="btn-primary" onclick="closePopupAndRedirect()">Got it, Close</button>
+    </div>
+</div>
+
+<div id="toast-container"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged, updateProfile, signInWithPopup, GoogleAuthProvider } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+import { getFirestore, collection, addDoc, getDocs, doc, deleteDoc, updateDoc, setDoc, getDoc, serverTimestamp, query, where, orderBy } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBaT_dNZoQrjhRhZEEHs7voZs5FyYRnT20",
+  authDomain: "app-cloud-ba212.firebaseapp.com",
+  databaseURL: "https://app-cloud-ba212-default-rtdb.firebaseio.com",
+  projectId: "app-cloud-ba212",
+  storageBucket: "app-cloud-ba212.firebasestorage.app",
+  messagingSenderId: "13706369180",
+  appId: "1:13706369180:web:4274ca81077b59c5c33559"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const googleProvider = new GoogleAuthProvider();
+const IMGBB_KEY = "6c9660a9b9e09188fe3059a2e24bbb23";
+let currentUser = null;
+let isGooglePending = false; 
+
+// --- AUTH LOGIC ---
+window.switchAuth = (tab) => {
+    document.querySelectorAll('.auth-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.auth-tab')[tab==='login'?0:1].classList.add('active');
+    
+    if(tab === 'login') {
+        document.getElementById('form-login').classList.remove('hidden');
+        document.getElementById('form-signup').classList.add('hidden');
+    } else {
+        document.getElementById('form-login').classList.add('hidden');
+        document.getElementById('form-signup').classList.remove('hidden');
+    }
+}
+
+window.handleLogin = () => {
+    const email = document.getElementById('login-email').value;
+    const pass = document.getElementById('login-pass').value;
+    if(!email || !pass) return showToast("Please fill all fields", "error");
+    signInWithEmailAndPassword(auth, email, pass)
+        .then(() => showToast("Welcome back!", "success"))
+        .catch(e => showToast(e.message, 'error'));
+};
+
+window.handleSignup = async () => {
+    const fname = document.getElementById('reg-fname').value.trim();
+    const lname = document.getElementById('reg-lname').value.trim();
+    const email = document.getElementById('reg-email').value.trim();
+    const pass = document.getElementById('reg-pass').value;
+
+    if(!fname || !lname || !email || !pass) return showToast("All fields are required", "error");
+
+    try {
+        const cred = await createUserWithEmailAndPassword(auth, email, pass);
+        const user = cred.user;
+        await updateProfile(user, { displayName: `${fname} ${lname}` });
+        await setDoc(doc(db, "developers", user.uid), {
+            firstName: fname,
+            lastName: lname,
+            email: email,
+            createdAt: serverTimestamp(),
+            role: "developer"
+        });
+        showToast("Account Created Successfully!", "success");
+    } catch (e) {
+        showToast(e.message, "error");
+    }
+};
+
+window.handleGoogleAuth = async () => {
+    try {
+        const result = await signInWithPopup(auth, googleProvider);
+        const user = result.user;
+        const devSnap = await getDoc(doc(db, "developers", user.uid));
+        
+        if (devSnap.exists()) {
+            showToast("Welcome back via Google", "success");
+        } else {
+            isGooglePending = true;
+            document.getElementById('auth-main-container').classList.add('hidden');
+            document.getElementById('google-completion-container').classList.remove('hidden');
+            if(user.displayName) {
+                const parts = user.displayName.split(' ');
+                document.getElementById('google-fname').value = parts[0] || "";
+                document.getElementById('google-lname').value = parts.slice(1).join(' ') || "";
+            }
+        }
+    } catch (e) {
+        showToast(e.message, "error");
+    }
+};
+
+window.completeGoogleProfile = async () => {
+    const user = auth.currentUser;
+    if(!user) return;
+    const fname = document.getElementById('google-fname').value.trim();
+    const lname = document.getElementById('google-lname').value.trim();
+    if(!fname || !lname) return showToast("Please enter your name", "error");
+    try {
+        await updateProfile(user, { displayName: `${fname} ${lname}` });
+        await setDoc(doc(db, "developers", user.uid), {
+            firstName: fname,
+            lastName: lname,
+            email: user.email,
+            createdAt: serverTimestamp(),
+            role: "developer",
+            authMethod: "google"
+        });
+        isGooglePending = false;
+        initApp(user);
+        showToast("Profile Setup Complete!", "success");
+    } catch(e) {
+        showToast("Error saving profile: " + e.message, "error");
+    }
+};
+
+window.handleLogout = () => signOut(auth);
+
+// --- STATE MANAGEMENT ---
+onAuthStateChanged(auth, async (user) => {
+    if(user) {
+        if(isGooglePending) {
+             const devRef = await getDoc(doc(db, "developers", user.uid));
+             if(!devRef.exists()) return;
+        }
+        initApp(user);
+    } else {
+        resetUI();
+    }
+});
+
+function initApp(user) {
+    currentUser = user;
+    document.getElementById('auth-screen').classList.add('hidden');
+    document.getElementById('sidebar').classList.remove('hidden');
+    document.getElementById('main-content').classList.remove('hidden');
+    document.getElementById('auth-main-container').classList.remove('hidden');
+    document.getElementById('google-completion-container').classList.add('hidden');
+    document.getElementById('current-dev-name').innerText = user.displayName || "Developer";
+    loadDashboard();
+    loadCatsDropdown();
+    loadPublisherDropdown(); // NEW: Load publishers into Upload form
+}
+
+function resetUI() {
+    document.getElementById('auth-screen').classList.remove('hidden');
+    document.getElementById('sidebar').classList.add('hidden');
+    document.getElementById('main-content').classList.add('hidden');
+    currentUser = null;
+}
+
+window.nav = (id) => {
+    document.querySelectorAll('.main-content > div').forEach(d => d.classList.add('hidden'));
+    document.getElementById('view-'+id).classList.remove('hidden');
+    document.querySelectorAll('.menu-item').forEach(m => m.classList.remove('active'));
+    event.currentTarget.classList.add('active');
+    document.getElementById('page-title').innerText = id.charAt(0).toUpperCase() + id.slice(1);
+
+    if(id === 'projects') loadMyProjects();
+    if(id === 'dashboard') loadDashboard();
+    if(id === 'categories') loadCategoriesManager();
+    if(id === 'publishers') loadPublishersManager(); // NEW
+    if(id === 'add') loadPublisherDropdown(); // Ensure dropdown is fresh
+    if(id === 'reviews') loadReviewAppsDropdown(); 
+}
+
+function showToast(msg, type='info') {
+    const t = document.createElement('div'); t.className = 'toast';
+    t.style.borderLeftColor = type==='error'?'#d63031':'#FF9800';
+    t.innerText = msg;
+    document.getElementById('toast-container').appendChild(t);
+    setTimeout(()=>t.remove(), 3000);
+}
+
+// --- IMG UPLOAD FUNCTION ---
+async function uploadImg(file) {
+    if(!file) return null;
+    const fd = new FormData();
+    fd.append("image", file);
+    try {
+        const res = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_KEY}`, { method: "POST", body: fd });
+        const data = await res.json();
+        return data.data.url;
+    } catch(e) { console.error(e); return null; }
+}
+
+// --- DASHBOARD ---
+async function loadDashboard() {
+    if(!currentUser) return;
+    const appsQ = query(collection(db, "apps"), where("authorId", "==", currentUser.uid));
+    const gamesQ = query(collection(db, "games"), where("authorId", "==", currentUser.uid));
+    const a = await getDocs(appsQ);
+    const g = await getDocs(gamesQ);
+    let dlCount = 0;
+    a.forEach(d => dlCount += (d.data().downloads || 0));
+    g.forEach(d => dlCount += (d.data().downloads || 0));
+    document.getElementById('stat-apps').innerText = a.size;
+    document.getElementById('stat-games').innerText = g.size;
+    document.getElementById('stat-downloads').innerText = dlCount;
+    const ctx = document.getElementById('devChart');
+    if(window.myChart) window.myChart.destroy();
+    window.myChart = new Chart(ctx, { type: 'bar', data: { labels: ['My Apps', 'My Games'], datasets: [{ label: 'Project Count', data: [a.size, g.size], backgroundColor: ['#FF9800', '#3498db'] }] }, options: { responsive: true, maintainAspectRatio: false } });
+}
+
+// --- CATEGORIES ---
+window.createNewCategory = async () => {
+    const input = document.getElementById('new-cat-name');
+    const name = input.value.trim();
+    if(!name) return showToast("Enter category name", "error");
+    try { await addDoc(collection(db, "categories"), { name: name, createdAt: serverTimestamp() }); showToast("Category Added!", "success"); input.value = ""; loadCategoriesManager(); loadCatsDropdown(); } catch(e) { showToast(e.message, "error"); }
+}
+
+window.loadCategoriesManager = async () => {
+    const tbody = document.querySelector('#cat-table tbody'); tbody.innerHTML = '<tr><td colspan="3">Loading...</td></tr>';
+    const q = query(collection(db, "categories"), orderBy("name"));
+    try {
+        const snap = await getDocs(q); let html = "";
+        if(snap.empty) { html = '<tr><td colspan="3">No categories found.</td></tr>'; } else {
+            snap.forEach(doc => { const d = doc.data(); html += `<tr><td><span class="cat-badge">${d.name}</span></td><td>${d.createdAt ? new Date(d.createdAt.seconds*1000).toLocaleDateString() : 'N/A'}</td><td><button class="btn-sm btn-danger" onclick="deleteCategory('${doc.id}')"><i class="fas fa-trash"></i></button></td></tr>`; });
+        } tbody.innerHTML = html;
+    } catch(e) { const snap = await getDocs(collection(db, "categories")); let html=""; snap.forEach(doc=>{ const d=doc.data(); html+=`<tr><td><span class="cat-badge">${d.name}</span></td><td>-</td><td><button class="btn-sm btn-danger" onclick="deleteCategory('${doc.id}')"><i class="fas fa-trash"></i></button></td></tr>`; }); tbody.innerHTML=html; }
+}
+
+window.deleteCategory = async (id) => { if(confirm("Delete this category?")) { try { await deleteDoc(doc(db, "categories", id)); showToast("Category Deleted"); loadCategoriesManager(); loadCatsDropdown(); } catch(e) { showToast(e.message, "error"); } } }
+async function loadCatsDropdown() { const s = await getDocs(collection(db, "categories")); let h = ""; s.forEach(d => h += `<option value="${d.data().name}">${d.data().name}</option>`); document.getElementById('inp-cat').innerHTML = h || "<option>General</option>"; }
+
+
+// --- NEW: PUBLISHERS LOGIC ---
+window.createPublisher = async () => {
+    const input = document.getElementById('new-pub-name');
+    const name = input.value.trim();
+    if(!name) return showToast("Enter publisher name", "error");
+    
+    // Check if duplicate for this user (optional simple check)
+    // Here we just add it
+    try {
+        await addDoc(collection(db, "publishers"), {
+            name: name,
+            authorId: currentUser.uid,
+            createdAt: serverTimestamp()
+        });
+        showToast("Publisher Profile Created!", "success");
+        input.value = "";
+        loadPublishersManager();
+        loadPublisherDropdown(); // Refresh the select in upload form
+    } catch(e) {
+        showToast(e.message, "error");
+    }
+}
+
+window.loadPublishersManager = async () => {
+    const tbody = document.querySelector('#pub-table tbody');
+    tbody.innerHTML = '<tr><td colspan="2">Loading...</td></tr>';
+    
+    const q = query(collection(db, "publishers"), where("authorId", "==", currentUser.uid));
+    try {
+        const snap = await getDocs(q);
+        let html = "";
+        if(snap.empty) {
+            html = '<tr><td colspan="2">No publishers created yet.</td></tr>';
+        } else {
+            snap.forEach(doc => {
+                const d = doc.data();
+                html += `<tr>
+                    <td><span class="pub-badge">${d.name}</span></td>
+                    <td><button class="btn-sm btn-danger" onclick="deletePublisher('${doc.id}')"><i class="fas fa-trash"></i></button></td>
+                </tr>`;
+            });
+        }
+        tbody.innerHTML = html;
+    } catch(e) {
+        tbody.innerHTML = '<tr><td colspan="2">Error loading data.</td></tr>';
+    }
+}
+
+window.deletePublisher = async (id) => {
+    if(confirm("Delete this publisher profile?")) {
+        try {
+            await deleteDoc(doc(db, "publishers", id));
+            showToast("Publisher Deleted");
+            loadPublishersManager();
+            loadPublisherDropdown();
+        } catch(e) { showToast(e.message, "error"); }
+    }
+}
+
+// Function to populate the Dropdown in the Upload Form
+async function loadPublisherDropdown() {
+    const select = document.getElementById('inp-dev');
+    if(!currentUser) return;
+    
+    const q = query(collection(db, "publishers"), where("authorId", "==", currentUser.uid));
+    const snap = await getDocs(q);
+    
+    let html = '<option value="">-- Select Publisher --</option>';
+    if(snap.empty) {
+        html += '<option value="" disabled>No profiles found. Create one!</option>';
+    } else {
+        snap.forEach(doc => {
+            html += `<option value="${doc.data().name}">${doc.data().name}</option>`;
+        });
+    }
+    select.innerHTML = html;
+}
+
+// --- NEW UPLOAD FLOW WITH DONATION & SKIP ---
+
+// 1. First check form validation, then open QR modal
+window.initiateUploadCheck = async () => {
+    // Basic Form Validation
+    const pubName = document.getElementById('inp-dev').value;
+    if(!document.getElementById('inp-name').value || !document.getElementById('inp-link').value) {
+        return showToast("Name and Link are required!", "error");
+    }
+    if(!pubName) {
+        return showToast("Please select a Publisher!", "error");
+    }
+
+    // Open Modal (With Static QR Link)
+    document.getElementById('donation-modal').style.display = 'flex';
+}
+
+window.closeDonationModal = () => {
+    document.getElementById('donation-modal').style.display = 'none';
+}
+
+// 2. Actual Upload Logic (Runs after user clicks Done or Skip)
+window.proceedToPublish = async () => {
+    // Close modal
+    closeDonationModal();
+
+    const btn = document.querySelector('#view-add button');
+    const l = document.getElementById('upload-loader');
+    const type = document.getElementById('inp-type').value;
+    const pubName = document.getElementById('inp-dev').value;
+
+    btn.disabled = true; l.style.display = "inline-block";
+    try {
+        const icon = await uploadImg(document.getElementById('file-icon').files[0]);
+        const banner = await uploadImg(document.getElementById('file-banner').files[0]);
+        let screens = [];
+        for(let f of document.getElementById('file-screens').files) { const u = await uploadImg(f); if(u) screens.push(u); }
+
+        await addDoc(collection(db, type), {
+            name: document.getElementById('inp-name').value,
+            category: document.getElementById('inp-cat').value,
+            developer: pubName,
+            version: document.getElementById('inp-ver').value,
+            size: document.getElementById('inp-size').value,
+            platform: document.getElementById('inp-plat').value,
+            price: document.getElementById('inp-price').value,
+            requirements: document.getElementById('inp-req').value,
+            modFeatures: document.getElementById('inp-mod').value,
+            description: document.getElementById('inp-desc').value,
+            downloadUrl: document.getElementById('inp-link').value,
+            videoUrl: document.getElementById('inp-video').value, // ADDED VIDEO URL SAVE
+            icon: icon || "https://i.ibb.co/3D03txv/Picsart-26-01-12-10-41-11-107.png",
+            banner: banner,
+            screenshots: screens,
+            createdAt: serverTimestamp(),
+            lastUpdated: new Date().toISOString().split('T')[0],
+            downloads: 0,
+            authorId: currentUser.uid,
+            authorEmail: currentUser.email,
+            status: "pending" 
+        });
+
+        document.getElementById('success-popup').style.display = 'flex';
+
+    } catch(e) { showToast(e.message, "error"); }
+    btn.disabled = false; l.style.display = "none";
+}
+
+window.closePopupAndRedirect = () => {
+    document.getElementById('success-popup').style.display = 'none';
+    nav('projects');
+    document.getElementById('inp-name').value = "";
+    document.getElementById('inp-link').value = "";
+    document.getElementById('inp-video').value = ""; // Clear video input
+}
+
+// --- MY PROJECTS ---
+let myItems = [];
+async function loadMyProjects() {
+    document.querySelector('#project-table tbody').innerHTML = '<tr><td colspan="5" style="text-align:center">Loading your projects...</td></tr>';
+    myItems = [];
+    const appsQ = query(collection(db, "apps"), where("authorId", "==", currentUser.uid));
+    const gamesQ = query(collection(db, "games"), where("authorId", "==", currentUser.uid));
+    const [aSnap, gSnap] = await Promise.all([getDocs(appsQ), getDocs(gamesQ)]);
+    aSnap.forEach(d => myItems.push({id: d.id, ...d.data(), colType: 'apps'}));
+    gSnap.forEach(d => myItems.push({id: d.id, ...d.data(), colType: 'games'}));
+    renderTable(myItems);
+}
+
+function renderTable(data) {
+    let h = "";
+    if(data.length === 0) h = '<tr><td colspan="5" style="text-align:center">No projects found. Start by uploading one!</td></tr>';
+    data.forEach(i => {
+        let statusBadge = `<span class="badge-dev" style="background:#2ecc71">Active</span>`;
+        if(i.status === 'pending') statusBadge = `<span class="badge-dev" style="background:#f1c40f">Pending</span>`;
+
+    h += `<tr>
+    <td><img src="${i.icon}" onerror="this.src='https://via.placeholder.com/50'"></td>
+    <td><b>${i.name}</b><br><small>${i.colType.toUpperCase()}</small></td>
+    <td><small>${i.downloads || 0} Downloads</small><br><small>Ver: ${i.version}</small></td>
+    <td>${statusBadge}</td>
+    <td>
+    <button class="btn-sm" style="background:#e3f2fd; color:#2980b9" onclick="openEdit('${i.id}')"><i class="fas fa-edit"></i></button>
+    <button class="btn-sm btn-danger" onclick="delItem('${i.colType}','${i.id}')"><i class="fas fa-trash"></i></button>
+    </td>
+    </tr>`;
+    });
+    document.querySelector('#project-table tbody').innerHTML = h;
+}
+
+window.filterTable = () => { const q = document.getElementById('search-input').value.toLowerCase(); renderTable(myItems.filter(i => i.name.toLowerCase().includes(q))); }
+
+window.delItem = async (col, id) => { if(confirm("Are you sure?")) { await deleteDoc(doc(db, col, id)); showToast("Project Deleted"); loadMyProjects(); } }
+
+// UPDATED OPEN EDIT FUNCTION
+window.openEdit = (id) => {
+    const item = myItems.find(i => i.id === id); if(!item) return;
+    document.getElementById('edit-id').value = id; document.getElementById('edit-col').value = item.colType;
+    document.getElementById('edit-name').value = item.name; document.getElementById('edit-ver').value = item.version;
+    document.getElementById('edit-link').value = item.downloadUrl; 
+    document.getElementById('edit-video').value = item.videoUrl || ""; // Load Video URL
+    document.getElementById('edit-mod').value = item.modFeatures || "";
+    document.getElementById('edit-desc').value = item.description || ""; document.getElementById('edit-modal').style.display = 'flex';
+}
+
+// UPDATED SAVE EDIT FUNCTION
+window.saveEdit = async () => {
+    const id = document.getElementById('edit-id').value; const col = document.getElementById('edit-col').value;
+    try { 
+        await updateDoc(doc(db, col, id), { 
+            name: document.getElementById('edit-name').value, 
+            version: document.getElementById('edit-ver').value, 
+            downloadUrl: document.getElementById('edit-link').value, 
+            videoUrl: document.getElementById('edit-video').value, // Save Video URL
+            modFeatures: document.getElementById('edit-mod').value, 
+            description: document.getElementById('edit-desc').value, 
+            lastUpdated: new Date().toISOString().split('T')[0] 
+        }); 
+        closeModal(); showToast("Updated Successfully", "success"); loadMyProjects(); 
+    } catch(e) { showToast("Error: " + e.message, "error"); }
+}
+window.closeModal = () => document.getElementById('edit-modal').style.display = 'none';
+
+// --- REVIEW LOGIC ---
+window.loadReviewAppsDropdown = async () => {
+    const sel = document.getElementById('review-app-select');
+    sel.innerHTML = '<option>Loading your apps...</option>';
+    
+    try {
+        const appsQ = query(collection(db, "apps"), where("authorId", "==", currentUser.uid));
+        const gamesQ = query(collection(db, "games"), where("authorId", "==", currentUser.uid));
+        const [aSnap, gSnap] = await Promise.all([getDocs(appsQ), getDocs(gamesQ)]);
+        
+        let html = '<option value="">-- Choose App/Game --</option>';
+        aSnap.forEach(d => html += `<option value="${d.id}">${d.data().name} (App)</option>`);
+        gSnap.forEach(d => html += `<option value="${d.id}">${d.data().name} (Game)</option>`);
+        
+        sel.innerHTML = html;
+        if(aSnap.empty && gSnap.empty) {
+            sel.innerHTML = '<option value="">No apps found</option>';
+        }
+    } catch(e) {
+        console.error(e);
+        sel.innerHTML = '<option>Error loading list</option>';
+    }
+}
+
+function getStars(rating) {
+    let s = "";
+    for(let i=1; i<=5; i++) {
+        if(i <= rating) s += '<i class="fas fa-star star-gold"></i>';
+        else s += '<i class="fas fa-star star-gray"></i>';
+    }
+    return s;
+}
+
+window.loadAppReviews = async (appId) => {
+    const tbody = document.getElementById('reviews-body');
+    if(!appId) {
+        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; padding:30px; color:#888;">Please select an app from the dropdown above.</td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; padding:30px;">Loading reviews...</td></tr>';
+
+    try {
+        const q = query(collection(db, "reviews"), where("appId", "==", appId));
+        const snap = await getDocs(q);
+
+        if(snap.empty) {
+            tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; padding:30px;">No reviews yet for this project.</td></tr>';
+        } else {
+            let html = "";
+            snap.forEach(doc => {
+                const r = doc.data();
+                const date = r.createdAt ? new Date(r.createdAt.seconds * 1000).toLocaleDateString() : 'N/A';
+                html += `
+                <tr>
+                    <td style="font-weight:600"><i class="fas fa-user-circle" style="margin-right:8px; color:#ccc;"></i> ${r.userName || 'Anonymous'}</td>
+                    <td>${getStars(r.rating || 0)}</td>
+                    <td style="color:#555">${r.comment || 'No comment provided.'}</td>
+                    <td style="font-size:12px; color:#888">${date}</td>
+                </tr>
+                `;
+            });
+            tbody.innerHTML = html;
+        }
+    } catch(e) {
+        console.error(e);
+        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:#d63031;">Error loading reviews. Try again later.</td></tr>';
+    }
+}
+</script>
+</body>
+  </html>
